@@ -10,10 +10,12 @@ const money = value => value == null ? '—' : new Intl.NumberFormat('ru-RU',{ma
 const date = iso => iso ? iso.split('-').reverse().join('.') : 'не указана';
 const base = value => String(value || '').normalize('NFKC').toLowerCase().replace(/ё/g,'е').trim();
 function modelKey(value) {
-  return base(value).replace(/самсунг|samsyng/g,'samsung')
+  return base(value).replace(/самсунг|самсун|samsyng/g,'samsung')
     .replace(/(?:айфон|аифон|ифон|iphonе|ipnone|iphon(?!e))/g,'iphone').replace(/эппл|apple/g,'')
+    .replace(/iphone\s*(?:икс\s*эр|хр)/g,'iphonexr').replace(/iphone\s*(?:икс\s*эс|хс)/g,'iphonexs')
+    .replace(/iphone\s*икс/g,'iphonex').replace(/^iphone\s*10$/,'iphonex').replace(/iphone\s*се/g,'iphonese')
     .replace(/сяоми|ксиаоми|ксиоми|хиаоми/g,'xiaomi').replace(/редми/g,'redmi').replace(/хуавей/g,'huawei')
-    .replace(/хонор/g,'honor').replace(/текно|техно/g,'tecno').replace(/поко/g,'poco').replace(/айпад/g,'ipad').replace(/спарк/g,'spark').replace(/виво/g,'vivo').replace(/оппо/g,'oppo').replace(/инфиникс/g,'infinix').replace(/реалми|реалме/g,'realme')
+    .replace(/хонор|хонер/g,'honor').replace(/хуавеи/g,'huawei').replace(/текно|техно/g,'tecno').replace(/поко/g,'poco').replace(/айпад/g,'ipad').replace(/спарк/g,'spark').replace(/виво/g,'vivo').replace(/оппо/g,'oppo').replace(/инфиникс/g,'infinix').replace(/реалми|реалме/g,'realme')
     .replace(/галакси/g,'galaxy').replace(/(?:xiaomi\s*(?=redmi|poco)|galaxy)/g,'')
     .replace(/про/g,'pro').replace(/макс/g,'max').replace(/плюс|\+/g,'plus').replace(/мини/g,'mini')
     .replace(/ноут(?!бук)|ноте|нот(?=\s*\d)/g,'note').replace(/ультра/g,'ultra').replace(/лайт/g,'lite')
@@ -125,7 +127,10 @@ function historyView(s,title){
     const change=diff===null?'—':(diff>0?'+':'')+money(Math.round(diff*100)/100);
     periods+='<tr><th>'+m+' мес.</th><td>'+v(w.current)+'</td><td>'+v(w.previous)+'</td><td>'+change+'</td></tr>';
   }
-  return '<section class="history"><h3>'+esc(title)+'</h3><p class="estimate">'+money(s.mean)+'</p><p>'+summary(s)+'</p><p class="help">Предварительная цена. Уточните стоимость перед согласованием.</p><details><summary>Статистика ремонта</summary><p>Медиана '+money(s.median)+' · минимум '+money(s.min)+' · максимум '+money(s.max)+'</p><p>Последняя известная дата ремонта · '+date(s.last)+'</p>'+(s.datedCount<s.count?'<p>Без даты закрытия: '+(s.count-s.datedCount)+'. Эти ремонты учтены только в общей статистике.</p>':'')+''+(periods?'<div class="trend-scroll" tabindex="0" aria-label="Сравнение периодов"><table><thead><tr><th>Период</th><th>Средняя (ремонтов)</th><th>До этого</th><th>Изменение</th></tr></thead><tbody>'+periods+'</tbody></table></div>':'')+'</details></section>';
+  const recent=s.windows?.[3]?.current;
+  const recentText=recent&&recent.count<s.count?'<p>За последние 3 месяца · '+money(recent.mean)+' ('+recent.count+' рем.)</p>':'';
+  const cutoff=published?.asOf?' по '+date(published.asOf):'';
+  return '<section class="history"><h3>'+esc(title)+'</h3><p class="estimate">'+money(s.mean)+'</p><p>'+summary(s)+'</p>'+recentText+'<p class="help">Предварительная цена. Уточните стоимость перед согласованием.</p><details><summary>Статистика ремонта</summary><p>Медиана '+money(s.median)+' · минимум '+money(s.min)+' · максимум '+money(s.max)+'</p><p>Последняя известная дата ремонта · '+date(s.last)+'</p>'+(s.datedCount<s.count?'<p>Без даты закрытия: '+(s.count-s.datedCount)+'. Эти ремонты учтены только в общей статистике.</p>':'')+''+(periods?'<p class="help">Сравнение с предыдущим периодом той же длины'+esc(cutoff)+'. В скобках — число ремонтов.</p><div class="trend-scroll" tabindex="0" aria-label="Сравнение периодов"><table><thead><tr><th>Период</th><th>Средняя (ремонтов)</th><th>До этого</th><th>Изменение</th></tr></thead><tbody>'+periods+'</tbody></table></div>':'')+'</details></section>';
 }
 function showFound(r){
   selected=r;
